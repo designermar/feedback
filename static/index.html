@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feedback - AI Design Critic</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <main>
+        <section class="hero">
+            <h1>Get expert design feedback<br>in seconds</h1>
+            <p class="hero-subtitle">
+                AI-powered design analysis grounded in NNG research and UX principles.
+                Upload any screenshot and get actionable, research-backed feedback.
+            </p>
+        </section>
+
+        <section class="demo-section">
+            <div class="demo-container">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-content" id="uploadContent">
+                        <div class="upload-icon">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="17 8 12 3 7 8"/>
+                                <line x1="12" y1="3" x2="12" y2="15"/>
+                            </svg>
+                        </div>
+                        <p class="upload-text">Drop a screenshot here or click to upload</p>
+                        <p class="upload-hint">PNG, JPG up to 10MB</p>
+                        <div class="url-input-wrapper">
+                            <span class="or-divider">or paste a URL</span>
+                            <input type="text" id="imageUrl" placeholder="https://example.com/screenshot.png" class="url-input">
+                        </div>
+                    </div>
+                    <div class="preview-content hidden" id="previewContent">
+                        <img id="previewImage" src="" alt="Preview">
+                        <button class="btn btn-small btn-clear" id="clearBtn">Clear</button>
+                    </div>
+                    <input type="file" id="fileInput" accept="image/*" hidden>
+                </div>
+
+                <div class="options-row">
+                    <div class="option-group">
+                        <label for="designType">Design type</label>
+                        <select id="designType">
+                            <option value="landing_page">Landing Page</option>
+                            <option value="dashboard">Dashboard</option>
+                            <option value="mobile_app">Mobile App</option>
+                            <option value="form">Form</option>
+                            <option value="ecommerce">E-commerce</option>
+                            <option value="saas">SaaS Product</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div class="option-group">
+                        <label for="audience">Target audience <span class="optional">(optional)</span></label>
+                        <input type="text" id="audience" placeholder="e.g., B2B SaaS users">
+                    </div>
+                    <div class="option-group">
+                        <label for="goal">Design goal <span class="optional">(optional)</span></label>
+                        <input type="text" id="goal" placeholder="e.g., Increase signups">
+                    </div>
+                </div>
+
+                <button class="btn btn-primary btn-analyze" id="analyzeBtn" disabled>
+                    <span class="btn-text">Analyze Design</span>
+                    <span class="btn-loading hidden">
+                        <svg class="spinner" viewBox="0 0 24 24" width="20" height="20">
+                            <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" fill="none" stroke-dasharray="31.4 31.4" stroke-linecap="round"/>
+                        </svg>
+                        Analyzing...
+                    </span>
+                </button>
+            </div>
+
+            <div class="error-container hidden" id="errorContainer">
+                <div class="error-content">
+                    <p id="errorMessage"></p>
+                    <button class="btn btn-small" id="dismissError">Dismiss</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Split View: Results + Design Preview -->
+        <section class="analysis-view hidden" id="analysisView">
+            <div class="analysis-layout">
+                <!-- Left: Feedback Panel (sticky) -->
+                <div class="feedback-panel" id="feedbackPanel">
+                    <!-- Scores Header -->
+                    <div class="scores-header">
+                        <div class="main-score" id="mainScore">
+                            <span class="score-number">--</span>
+                            <span class="score-label">Overall</span>
+                        </div>
+                        <div class="sub-scores">
+                            <div class="sub-score">
+                                <span class="sub-score-number" id="usabilityScore">--</span>
+                                <span class="sub-score-label">Usability</span>
+                            </div>
+                            <div class="sub-score">
+                                <span class="sub-score-number" id="accessibilityScore">--</span>
+                                <span class="sub-score-label">Accessibility</span>
+                            </div>
+                            <div class="sub-score">
+                                <span class="sub-score-number" id="visualScore">--</span>
+                                <span class="sub-score-label">Visual Design</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p class="summary" id="summary"></p>
+
+                    <!-- Strengths -->
+                    <div class="result-section">
+                        <h3 class="section-title strengths-title">
+                            <span class="section-icon">✓</span>
+                            Strengths
+                        </h3>
+                        <ul class="strengths-list" id="strengthsList"></ul>
+                    </div>
+
+                    <!-- UX Principle Violations -->
+                    <div class="result-section" id="violationsSection">
+                        <h3 class="section-title violations-title">
+                            <span class="section-icon">!</span>
+                            UX Principle Violations
+                        </h3>
+                        <div id="violationsList"></div>
+                    </div>
+
+                    <!-- Critical Issues -->
+                    <div class="result-section" id="criticalSection">
+                        <h3 class="section-title critical-title">
+                            <span class="section-icon">●</span>
+                            Critical Issues
+                        </h3>
+                        <div id="criticalList"></div>
+                    </div>
+
+                    <!-- High Priority -->
+                    <div class="result-section" id="highPrioritySection">
+                        <h3 class="section-title high-title">
+                            <span class="section-icon">●</span>
+                            High Priority
+                        </h3>
+                        <div id="highPriorityList"></div>
+                    </div>
+
+                    <!-- Medium Priority -->
+                    <div class="result-section" id="mediumPrioritySection">
+                        <h3 class="section-title medium-title">
+                            <span class="section-icon">●</span>
+                            Medium Priority
+                        </h3>
+                        <div id="mediumPriorityList"></div>
+                    </div>
+
+                    <!-- Polish Suggestions -->
+                    <div class="result-section" id="polishSection">
+                        <h3 class="section-title polish-title">
+                            <span class="section-icon">◇</span>
+                            Polish Suggestions
+                        </h3>
+                        <div id="polishList"></div>
+                    </div>
+
+                    <!-- Accessibility Audit -->
+                    <div class="result-section">
+                        <h3 class="section-title audit-title">
+                            <span class="section-icon">♿</span>
+                            Accessibility Audit
+                        </h3>
+                        <div class="audit-grid" id="accessibilityAudit"></div>
+                    </div>
+
+                    <!-- Responsive Check -->
+                    <div class="result-section">
+                        <h3 class="section-title responsive-title">
+                            <span class="section-icon">📱</span>
+                            Responsive Design Check
+                        </h3>
+                        <div class="audit-grid" id="responsiveCheck"></div>
+                        <div id="responsiveIssues"></div>
+                    </div>
+
+                    <button class="btn btn-secondary btn-new-analysis" id="newAnalysisBtn">
+                        ← Analyze another design
+                    </button>
+                </div>
+
+                <!-- Right: Design Preview (sticky) -->
+                <div class="design-panel">
+                    <div class="design-preview-sticky">
+                        <div class="design-preview-header">
+                            <span class="preview-label">Your Design</span>
+                        </div>
+                        <div class="design-preview-container">
+                            <img id="analysisImage" src="" alt="Design being analyzed">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <p>Built with Claude API — Grounded in NNG research and UX principles</p>
+    </footer>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
